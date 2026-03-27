@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>合德卫星仿真控制台</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <span class="sat-icon">🛰</span>
+    <span class="title">合德卫星仿真控制台</span>
+  </div>
+  <div class="header-center">
+    <span class="label">仿真时间:</span>
+    <span id="sim-time" class="mono">--</span>
+    <span class="label ml">已运行:</span>
+    <span id="elapsed" class="mono">0s</span>
+  </div>
+  <div class="header-right">
+    <label class="label">速度:</label>
+    <select id="speed-select" onchange="setSpeed(this.value)">
+      <option value="1">1x</option>
+      <option value="5">5x</option>
+      <option value="10" selected>10x</option>
+      <option value="50">50x</option>
+      <option value="100">100x</option>
+    </select>
+    <button id="pause-btn" onclick="togglePause()" class="btn">⏸ 暂停</button>
+    <span class="label ml">状态:</span>
+    <span id="sat-mode" class="mode-badge mode-normal">NORMAL</span>
+    <span class="dot" id="conn-dot" title="WebSocket"></span>
+  </div>
+</header>
+
+<div class="main-grid">
+
+  <!-- Left sidebar: subsystem status -->
+  <aside class="sidebar">
+    <div class="panel">
+      <div class="panel-title">子系统状态</div>
+      <div id="subsystem-list">
+        <div class="subsystem-row" id="ss-power"><span class="ss-icon">⚡</span>电源<span class="ss-badge badge-nominal">正常</span></div>
+        <div class="subsystem-row" id="ss-adcs"><span class="ss-icon">🔄</span>姿控<span class="ss-badge badge-nominal">正常</span></div>
+        <div class="subsystem-row" id="ss-thermal"><span class="ss-icon">🌡</span>热控<span class="ss-badge badge-nominal">正常</span></div>
+        <div class="subsystem-row" id="ss-ttc"><span class="ss-icon">📡</span>测控<span class="ss-badge badge-nominal">正常</span></div>
+        <div class="subsystem-row" id="ss-gnss"><span class="ss-icon">🌍</span>GNSS<span class="ss-badge badge-nominal">正常</span></div>
+        <div class="subsystem-row" id="ss-payload"><span class="ss-icon">📦</span>载荷<span class="ss-badge badge-nominal">正常</span></div>
+      </div>
+    </div>
+
+    <div class="panel mt">
+      <div class="panel-title">关键遥测</div>
+      <table class="kv-table" id="key-metrics">
+        <tr><td>母线电压</td><td id="m-bus-v">--</td><td>V</td></tr>
+        <tr><td>母线电流</td><td id="m-bus-i">--</td><td>A</td></tr>
+        <tr><td>蓄电池</td><td id="m-bat-v">--</td><td>V</td></tr>
+        <tr><td>充放电流</td><td id="m-bat-i">--</td><td>A</td></tr>
+        <tr><td>SOC</td><td id="m-soc">--</td><td>%</td></tr>
+        <tr><td>光照区</td><td id="m-eclipse">--</td><td></td></tr>
+        <tr><td>GNSS卫星数</td><td id="m-gnss-sats">--</td><td></td></tr>
+      </table>
+    </div>
+  </aside>
+
+  <!-- Charts area -->
+  <section class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">母线电压 / 电流</div>
+      <canvas id="chart-power"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">太阳阵电流 & 电池SOC</div>
+      <canvas id="chart-solar"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">姿态角 (deg)</div>
+      <canvas id="chart-attitude"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">飞轮转速 (RPM)</div>
+      <canvas id="chart-wheels"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">关键温度 (°C)</div>
+      <canvas id="chart-thermal"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">角速度 (rad/s)</div>
+      <canvas id="chart-omega"></canvas>
+    </div>
+  </section>
+
+</div>
+
+<!-- Bottom panels -->
+<div class="bottom-grid">
+
+  <!-- Fault injection panel -->
+  <div class="panel fault-panel">
+    <div class="panel-title">故障注入</div>
+    <div class="fault-form">
+      <select id="fault-select" class="fault-select">
+        <option value="">-- 选择故障类型 --</option>
+      </select>
+      <button onclick="injectFault()" class="btn btn-danger">⚡ 注入故障</button>
+      <button onclick="clearAllFaults()" class="btn btn-warn">🗑 清除所有</button>
+    </div>
+    <div id="fault-desc" class="fault-desc"></div>
+    <div class="active-faults-title">活跃故障:</div>
+    <div id="active-faults-list" class="active-faults-list">无</div>
+  </div>
+
+  <!-- Fault log -->
+  <div class="panel log-panel">
+    <div class="panel-title">故障 / 告警日志</div>
+    <div id="fault-log" class="log-area"></div>
+  </div>
+
+  <!-- Command console -->
+  <div class="panel cmd-panel">
+    <div class="panel-title">指令控制台</div>
+    <div class="cmd-shortcuts">
+      <button onclick="sendCmd('switch_mode','safe')" class="btn btn-sm">切安全模式</button>
+      <button onclick="sendCmd('switch_mode','normal')" class="btn btn-sm">切正常模式</button>
+      <button onclick="sendCmd('switch_ttc','backup')" class="btn btn-sm">切备测控</button>
+    </div>
+    <div id="cmd-log" class="log-area cmd-log"></div>
+    <div class="cmd-input-row">
+      <input id="cmd-input" type="text" placeholder='action:value (e.g. switch_mode:safe)' class="cmd-input" onkeydown="if(event.key=='Enter') sendManualCmd()">
+      <button onclick="sendManualCmd()" class="btn">发送</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

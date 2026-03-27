@@ -1,0 +1,11 @@
+# 快速测试场景 - 每个 Level 各选 1 题
+# 用于快速验证 Agent 基本能力
+
+name: "快速测试"
+description: "每个任务级别各选1个代表性问题，用于快速验证"
+
+problems:
+  - detect-solar-001      # Level 1: Detection
+  - localize-solar-001    # Level 2: Localization
+  - rca-solar-001         # Level 3: RCA
+  - mitigate-bus-001      # Level 4: Mitigation

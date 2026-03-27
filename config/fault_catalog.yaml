@@ -1,0 +1,238 @@
+faults:
+  # ===== 电源类故障 =====
+  - id: solar_array_1_failure
+    name: "太阳电池阵1断路"
+    subsystem: power
+    category: hardware
+    severity: critical
+    description: "太阳电池阵1电流骤降至0，影响约25%发电能力"
+    effects:
+      - field_pattern: "ZTMS001-太阳电池阵1电流"
+        type: set_value
+        value: 0.0
+      - field_pattern: "ZTMD216-太阳电池阵1电流"
+        type: set_value
+        value: 0.0
+    fdir_response: "进入节能模式，关断非关键载荷"
+
+  - id: solar_array_2_failure
+    name: "太阳电池阵2断路"
+    subsystem: power
+    category: hardware
+    severity: critical
+    description: "太阳电池阵2电流骤降至0"
+    effects:
+      - field_pattern: "ZTMS002-太阳电池阵2电流"
+        type: set_value
+        value: 0.0
+      - field_pattern: "ZTMD217-太阳电池阵2电流"
+        type: set_value
+        value: 0.0
+    fdir_response: "进入节能模式"
+
+  - id: battery_cell_short
+    name: "蓄电池单体短路"
+    subsystem: power
+    category: hardware
+    severity: fatal
+    description: "蓄电池某单体短路，导致整组电压异常下降"
+    effects:
+      - field_pattern: "单体.*电压"
+        type: multiply
+        factor: 0.6
+      - field_pattern: "蓄电池.*电压"
+        type: multiply
+        factor: 0.85
+    fdir_response: "切换到安全模式，启动电池保护"
+
+  - id: bus_undervoltage
+    name: "母线欠压"
+    subsystem: power
+    category: soft
+    severity: critical
+    description: "母线电压持续低于28V"
+    effects:
+      - field_pattern: "ZTMD214-母线电压"
+        type: add_offset
+        offset: -3.5
+      - field_pattern: "母线电压"
+        type: add_offset
+        offset: -3.5
+    fdir_response: "切换安全模式，关断所有非关键设备"
+
+  # ===== 姿控类故障 =====
+  - id: reaction_wheel_x_failure
+    name: "X轮停转"
+    subsystem: adcs
+    category: hardware
+    severity: critical
+    description: "X轮电机故障，转速降至0，丢失X轴力矩控制能力"
+    effects:
+      - field_pattern: "ZTMK032-X轮转速"
+        type: exponential_decay
+        time_constant: 30.0
+        target: 0.0
+      - field_pattern: "ZTMD.*X轮.*状态"
+        type: set_string
+        value: "通信异常"
+    fdir_response: "切换到磁力矩器+其他飞轮组合控制"
+
+  - id: reaction_wheel_y_failure
+    name: "Y轮停转"
+    subsystem: adcs
+    category: hardware
+    severity: critical
+    description: "Y轮电机故障，转速降至0"
+    effects:
+      - field_pattern: "ZTMK033-Y轮转速"
+        type: exponential_decay
+        time_constant: 30.0
+        target: 0.0
+    fdir_response: "切换到备用姿控模式"
+
+  - id: star_tracker_a_blind
+    name: "星敏A遮挡"
+    subsystem: adcs
+    category: hardware
+    severity: warning
+    description: "星敏A视场被遮挡，识别星数量骤降，定姿降级"
+    effects:
+      - field_pattern: "ZTMK130-星敏A识别星个数"
+        type: set_value
+        value: 0.0
+      - field_pattern: "ZTMK136-星敏A观测星个数"
+        type: set_value
+        value: 0.0
+    fdir_response: "切换至星敏B主用，陀螺辅助定姿"
+
+  - id: gyro_drift
+    name: "陀螺漂移"
+    subsystem: adcs
+    category: soft
+    severity: warning
+    description: "主陀螺存在系统性漂移，角速度测量偏差随时间增长"
+    effects:
+      - field_pattern: "ZTMK018-角速度X"
+        type: linear_drift
+        rate_per_s: 0.00005
+      - field_pattern: "ZTMK019-角速度Y"
+        type: linear_drift
+        rate_per_s: 0.00003
+      - field_pattern: "ZTMK020-角速度Z"
+        type: linear_drift
+        rate_per_s: 0.00004
+    fdir_response: "增加星敏定姿权重，降低陀螺权重"
+
+  - id: magnetic_torquer_failure
+    name: "磁力矩器失效"
+    subsystem: adcs
+    category: hardware
+    severity: warning
+    description: "X轴磁力矩器断路，减少一个执行机构"
+    effects:
+      - field_pattern: "ZTMS091-磁力矩器X电流"
+        type: set_value
+        value: 0.0
+    fdir_response: "调整姿控策略，增加飞轮控制比重"
+
+  # ===== 通信类故障 =====
+  - id: ttc_primary_loss
+    name: "主测控失锁"
+    subsystem: ttc
+    category: hardware
+    severity: critical
+    description: "主测控应答机信号丢失，与地面站断链"
+    effects:
+      - field_pattern: "ZTMD251-主测控功率遥测"
+        type: set_value
+        value: 0.0
+      - field_pattern: "主测控.*锁定"
+        type: set_string
+        value: "未锁定"
+    fdir_response: "自动切换备份测控应答机"
+
+  - id: gnss_loss_of_lock
+    name: "GNSS失锁"
+    subsystem: gnss
+    category: soft
+    severity: warning
+    description: "GNSS接收机失去锁定，位置速度信息失效"
+    effects:
+      - field_pattern: "ZTMG001-工作状态"
+        type: set_string
+        value: "定位无效"
+      - field_pattern: "ZTMG003-L1卫星数"
+        type: set_value
+        value: 0.0
+    fdir_response: "切换到轨道外推模式，等待重新捕获"
+
+  # ===== 热控类故障 =====
+  - id: heater_failure
+    name: "主蓄电池加热器失效"
+    subsystem: thermal
+    category: hardware
+    severity: warning
+    description: "蓄电池加热器断路，低温工况下电池温度持续下降"
+    effects:
+      - field_pattern: "ZTMS211-蓄电池测温1"
+        type: linear_drift
+        rate_per_s: -0.005
+      - field_pattern: "ZTMS212-蓄电池测温2"
+        type: linear_drift
+        rate_per_s: -0.005
+    fdir_response: "降低电池放电深度，保护低温运行"
+
+  - id: temperature_sensor_drift
+    name: "温度传感器漂移"
+    subsystem: thermal
+    category: soft
+    severity: info
+    description: "某温度传感器测量值存在系统性正偏差"
+    effects:
+      - field_pattern: "ZTMS215-星敏A机箱耳片温度"
+        type: linear_drift
+        rate_per_s: 0.003
+    fdir_response: "标记传感器异常，使用冗余传感器"
+
+  # ===== 系统类故障 =====
+  - id: watchdog_timeout
+    name: "喂狗超时"
+    subsystem: extended_board
+    category: soft
+    severity: critical
+    description: "星务计算机未及时喂狗，触发扩展板热复位"
+    effects:
+      - field_pattern: "ZTMF015-热复位计数"
+        type: increment
+        delta: 1
+      - field_pattern: "ZTMF014-喂狗状态"
+        type: set_string
+        value: "超时"
+    fdir_response: "记录热复位事件，监控星务运行状态"
+
+  - id: can_bus_error
+    name: "CAN总线通信错误"
+    subsystem: star_mgmt
+    category: soft
+    severity: warning
+    description: "CAN A/B总线出现通信错误，多个设备无应答计数增长"
+    effects:
+      - field_pattern: ".*无应答计数"
+        type: increment_random
+        max_delta: 5
+    fdir_response: "切换备用总线，统计错误率"
+
+  - id: software_exception
+    name: "星务软件异常"
+    subsystem: star_mgmt
+    category: soft
+    severity: critical
+    description: "星务主机软件发生异常，触发切机"
+    effects:
+      - field_pattern: "ZTMS021-整星状态"
+        type: set_string
+        value: "异常"
+      - field_pattern: "ZTMS023-热复位计数"
+        type: increment
+        delta: 1
+    fdir_response: "触发星务主备切机，重置到安全状态"

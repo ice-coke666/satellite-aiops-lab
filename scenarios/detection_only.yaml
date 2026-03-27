@@ -1,0 +1,12 @@
+# Level 1 Detection 专项测试
+# 仅测试故障检测能力
+
+name: "故障检测专项"
+description: "仅包含 Level 1 Detection 任务，测试 Agent 的故障识别能力"
+
+problems:
+  - detect-solar-001
+  - detect-thermal-001
+  - detect-bus-001
+  - detect-comms-001
+  - detect-adcs-001

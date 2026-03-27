@@ -1,0 +1,70 @@
+simulation:
+  speed_factor: 10          # 仿真加速倍数（1-100）
+  tick_interval_s: 0.1      # 实际每帧间隔（秒）
+  data_step_s: 10           # CSV数据采样间隔（秒）
+  loop: true                # 数据播完后是否循环
+  max_history_frames: 3600  # 每个数据包保留最多帧数
+
+data:
+  path: "F:/合德卫星数据/新建文件夹"
+  packets:
+    - id: "0x0821"
+      file: "0x0821.csv"
+      subsystem: "power"
+    - id: "0x0822"
+      file: "0x0822.csv"
+      subsystem: "star_mgmt"
+    - id: "0x0823"
+      file: "0x0823.csv"
+      subsystem: "thermal"
+    - id: "0x0826"
+      file: "0x0826.csv"
+      subsystem: "integrated"
+    - id: "0x08A3"
+      file: "0x08A3.csv"
+      subsystem: "ttc_primary"
+    - id: "0x08A4"
+      file: "0x08A4.csv"
+      subsystem: "ttc_primary_storage"
+    - id: "0x08A5"
+      file: "0x08A5.csv"
+      subsystem: "ttc_backup"
+    - id: "0x08A6"
+      file: "0x08A6.csv"
+      subsystem: "ttc_backup_storage"
+    - id: "0x090D"
+      file: "0x090D.csv"
+      subsystem: "adcs_quick"
+    - id: "0x090E"
+      file: "0x090E.csv"
+      subsystem: "adcs_slow"
+    - id: "0x090F"
+      file: "0x090F.csv"
+      subsystem: "adcs_raw"
+    - id: "0x0980"
+      file: "0x0980.csv"
+      subsystem: "extended_board"
+    - id: "0x09F5"
+      file: "0x09F5.csv"
+      subsystem: "gnss"
+    - id: "0x0A6F"
+      file: "0x0A6F.csv"
+      subsystem: "adsb"
+    - id: "0x0A73"
+      file: "0x0A73.csv"
+      subsystem: "vdes"
+    - id: "0x3030"
+      file: "0x3030.csv"
+      subsystem: "health"
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  ws_push_interval: 1.0     # WebSocket推送间隔（秒）
+
+physics:
+  orbit_period_s: 5700      # 轨道周期约95分钟
+  eclipse_fraction: 0.35    # 阴影区比例
+  battery_capacity_ah: 10.0 # 蓄电池容量（Ah）
+  bus_nominal_v: 29.7       # 母线标称电压
+  bus_min_v: 26.0           # 母线最低电压（触发安全模式）

@@ -1,0 +1,63 @@
+# 模型配置文件
+# 支持所有 OpenAI 兼容的 API
+
+models:
+  # 通义千问系列
+  qwen-max:
+    name: "Qwen Max"
+    api_key: "${QWEN_API_KEY}"  # 从环境变量读取
+    base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    model: "qwen-max"
+    description: "通义千问最强模型"
+
+  qwen-plus:
+    name: "Qwen Plus"
+    api_key: "${QWEN_API_KEY}"
+    base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    model: "qwen-plus"
+    description: "通义千问高性价比模型"
+
+  qwen-turbo:
+    name: "Qwen Turbo"
+    api_key: "${QWEN_API_KEY}"
+    base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    model: "qwen-turbo"
+    description: "通义千问快速模型"
+
+  # OpenAI 系列
+  gpt-4:
+    name: "GPT-4"
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-4"
+    description: "OpenAI GPT-4"
+
+  gpt-4-turbo:
+    name: "GPT-4 Turbo"
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-4-turbo-preview"
+    description: "OpenAI GPT-4 Turbo"
+
+  gpt-3.5-turbo:
+    name: "GPT-3.5 Turbo"
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-3.5-turbo"
+    description: "OpenAI GPT-3.5 Turbo"
+
+  # DeepSeek 系列
+  deepseek-chat:
+    name: "DeepSeek Chat"
+    api_key: "${DEEPSEEK_API_KEY}"
+    base_url: "https://api.deepseek.com/v1"
+    model: "deepseek-chat"
+    description: "DeepSeek 对话模型"
+
+  # 本地模型（Ollama）
+  ollama-llama3:
+    name: "Llama 3 (Local)"
+    api_key: "ollama"  # Ollama 不需要真实 API key
+    base_url: "http://localhost:11434/v1"
+    model: "llama3"
+    description: "本地 Ollama Llama 3"

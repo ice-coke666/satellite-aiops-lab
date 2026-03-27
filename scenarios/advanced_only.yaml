@@ -1,0 +1,20 @@
+# Level 3-4 高级任务测试
+# 测试根因分析和故障缓解能力
+
+name: "高级任务测试"
+description: "仅包含 Level 3 RCA 和 Level 4 Mitigation，测试复杂推理和操作能力"
+
+problems:
+  # Level 3: RCA
+  - rca-solar-001
+  - rca-thermal-001
+  - rca-bus-001
+  - rca-comms-001
+  - rca-adcs-001
+
+  # Level 4: Mitigation
+  - mitigate-solar-001
+  - mitigate-thermal-001
+  - mitigate-bus-001
+  - mitigate-comms-001
+  - mitigate-adcs-001

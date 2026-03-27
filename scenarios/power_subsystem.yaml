@@ -1,0 +1,11 @@
+# 电源子系统测试场景
+# 专注于 Solar Panel 相关故障
+
+name: "电源子系统测试"
+description: "仅测试 Solar Panel 子系统的所有故障场景"
+
+problems:
+  - detect-solar-001
+  - localize-solar-001
+  - rca-solar-001
+  - mitigate-solar-001

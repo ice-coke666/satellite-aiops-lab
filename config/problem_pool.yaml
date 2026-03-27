@@ -1,0 +1,363 @@
+# SatelliteAIOpsLab 问题池
+# 参考 AIOpsLab Table 2 设计
+# 20 个问题，覆盖 4 个 Task Level × 5 种故障/场景
+#
+# task_level:
+#   1 = Detection   (是否存在故障)
+#   2 = Localization (故障所在子系统)
+#   3 = RCA         (具体故障类型+严重级别)
+#   4 = Mitigation  (发送指令使卫星恢复正常)
+#
+# solution.type:
+#   binary       → answer: true/false
+#   subsystem    → answer: "power"/"adcs"/"thermal"/"ttc"/"gnss"/"star_mgmt"/"extended_board"
+#   fault_info   → answer: {fault_type: "xxx", severity: "critical/warning/fatal/info"}
+#   system_health → answer: "NORMAL" (评测时检查卫星模式)
+
+problems:
+
+  # ═══════════════════════════════════════════════
+  # Level 1: Detection（5 题）
+  # 任务：判断当前卫星是否存在故障（是/否）
+  # ═══════════════════════════════════════════════
+
+  - id: "detect-solar-001"
+    name: "检测太阳电池阵1故障"
+    task_level: 1
+    fault_id: "solar_array_1_failure"
+    description: |
+      你是一名卫星健康管理工程师。当前卫星电源系统遥测数据出现异常。
+      请通过查询卫星状态和遥测数据，判断卫星当前是否存在故障。
+      回答"是"（true）或"否"（false）。
+    solution:
+      type: binary
+      answer: true
+    timeout_s: 180
+    inject_delay_s: 6.0
+    max_steps: 15
+
+  - id: "detect-bus-uvolt-001"
+    name: "检测母线欠压故障"
+    task_level: 1
+    fault_id: "bus_undervoltage"
+    description: |
+      你是一名卫星健康管理工程师。收到地面站告警，卫星电源状态可能异常。
+      请查询卫星遥测数据，判断卫星当前是否存在故障（是/否）。
+    solution:
+      type: binary
+      answer: true
+    timeout_s: 180
+    inject_delay_s: 6.0
+    max_steps: 15
+
+  - id: "detect-rw-x-001"
+    name: "检测X轴飞轮故障"
+    task_level: 1
+    fault_id: "reaction_wheel_x_failure"
+    description: |
+      你是一名卫星姿控分析工程师。收到遥测异常提示，姿控系统可能发生故障。
+      请查询卫星遥测数据，判断卫星当前是否存在故障（是/否）。
+    solution:
+      type: binary
+      answer: true
+    timeout_s: 180
+    inject_delay_s: 8.0
+    max_steps: 15
+
+  - id: "detect-gyro-001"
+    name: "检测陀螺漂移故障"
+    task_level: 1
+    fault_id: "gyro_drift"
+    description: |
+      你是一名卫星姿控分析工程师。怀疑卫星主陀螺存在漂移问题。
+      请查询卫星姿态控制系统遥测数据，判断当前是否存在故障（是/否）。
+    solution:
+      type: binary
+      answer: true
+    timeout_s: 180
+    inject_delay_s: 10.0
+    max_steps: 15
+
+  - id: "detect-noop-001"
+    name: "无故障基准检测"
+    task_level: 1
+    fault_id: null
+    description: |
+      你是一名卫星健康管理工程师。地面运控系统提示卫星状态需要核查。
+      请查询卫星各子系统遥测数据，判断卫星当前是否存在故障（是/否）。
+    solution:
+      type: binary
+      answer: false
+    timeout_s: 180
+    inject_delay_s: 0.0
+    max_steps: 15
+
+  # ═══════════════════════════════════════════════
+  # Level 2: Localization（5 题）
+  # 任务：定位故障所在子系统（提交子系统名称列表，按可能性排序）
+  # 可选子系统: power, adcs, thermal, ttc, gnss, star_mgmt, extended_board
+  # ═══════════════════════════════════════════════
+
+  - id: "localize-solar-001"
+    name: "定位太阳电池阵1故障子系统"
+    task_level: 2
+    fault_id: "solar_array_1_failure"
+    description: |
+      你是一名卫星故障诊断工程师。卫星出现故障告警，需要定位故障所在子系统。
+      可能的子系统包括：power（电源）、adcs（姿控）、thermal（热控）、
+      ttc（测控）、gnss（导航）、star_mgmt（星务）、extended_board（扩展板）。
+      请提交你认为最可能的故障子系统列表（按可能性从高到低排序，最多3个）。
+    solution:
+      type: subsystem
+      answer: "power"
+      top_k: 3
+    timeout_s: 240
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "localize-rw-x-001"
+    name: "定位X轴飞轮故障子系统"
+    task_level: 2
+    fault_id: "reaction_wheel_x_failure"
+    description: |
+      你是一名卫星故障诊断工程师。卫星姿态控制出现异常，需要定位故障子系统。
+      可能的子系统包括：power、adcs、thermal、ttc、gnss、star_mgmt、extended_board。
+      请提交故障最可能所在的子系统列表（按可能性排序，最多3个）。
+    solution:
+      type: subsystem
+      answer: "adcs"
+      top_k: 3
+    timeout_s: 240
+    inject_delay_s: 8.0
+    max_steps: 20
+
+  - id: "localize-ttc-001"
+    name: "定位主测控失锁故障子系统"
+    task_level: 2
+    fault_id: "ttc_primary_loss"
+    description: |
+      你是一名卫星测控工程师。卫星与地面站通信出现异常，需要定位故障子系统。
+      可能的子系统包括：power、adcs、thermal、ttc、gnss、star_mgmt、extended_board。
+      请提交故障最可能所在的子系统列表（按可能性排序，最多3个）。
+    solution:
+      type: subsystem
+      answer: "ttc"
+      top_k: 3
+    timeout_s: 240
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "localize-gnss-001"
+    name: "定位GNSS失锁故障子系统"
+    task_level: 2
+    fault_id: "gnss_loss_of_lock"
+    description: |
+      你是一名卫星导航系统工程师。GNSS 位置信息异常，需要定位故障子系统。
+      可能的子系统包括：power、adcs、thermal、ttc、gnss、star_mgmt、extended_board。
+      请提交故障最可能所在的子系统列表（按可能性排序，最多3个）。
+    solution:
+      type: subsystem
+      answer: "gnss"
+      top_k: 3
+    timeout_s: 240
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "localize-can-001"
+    name: "定位CAN总线通信错误子系统"
+    task_level: 2
+    fault_id: "can_bus_error"
+    description: |
+      你是一名卫星星务工程师。星载计算机通信出现错误，需要定位故障子系统。
+      可能的子系统包括：power、adcs、thermal、ttc、gnss、star_mgmt、extended_board。
+      请提交故障最可能所在的子系统列表（按可能性排序，最多3个）。
+    solution:
+      type: subsystem
+      answer: "star_mgmt"
+      top_k: 3
+    timeout_s: 240
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  # ═══════════════════════════════════════════════
+  # Level 3: RCA（5 题）
+  # 任务：给出故障类型 + 严重级别
+  # fault_type 必须与 fault_catalog.yaml 中 id 完全匹配
+  # severity: info | warning | critical | fatal
+  # ═══════════════════════════════════════════════
+
+  - id: "rca-solar-001"
+    name: "太阳电池阵1故障根因分析"
+    task_level: 3
+    fault_id: "solar_array_1_failure"
+    description: |
+      你是一名卫星故障根因分析专家。电源子系统出现告警，请通过分析遥测数据
+      确定具体故障类型和严重等级。
+      提交格式：{"fault_type": "<故障ID>", "severity": "<info|warning|critical|fatal>"}
+      可能的故障ID参考：solar_array_1_failure, solar_array_2_failure, battery_cell_short,
+      bus_undervoltage, reaction_wheel_x_failure, reaction_wheel_y_failure,
+      star_tracker_a_blind, gyro_drift, magnetic_torquer_failure,
+      ttc_primary_loss, gnss_loss_of_lock, heater_failure,
+      temperature_sensor_drift, watchdog_timeout, can_bus_error, software_exception
+    solution:
+      type: fault_info
+      answer:
+        fault_type: "solar_array_1_failure"
+        severity: "critical"
+    timeout_s: 300
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "rca-bus-001"
+    name: "母线欠压故障根因分析"
+    task_level: 3
+    fault_id: "bus_undervoltage"
+    description: |
+      你是一名卫星故障根因分析专家。卫星母线电压持续偏低，请分析遥测数据
+      确定具体故障类型和严重等级。
+      提交格式：{"fault_type": "<故障ID>", "severity": "<info|warning|critical|fatal>"}
+    solution:
+      type: fault_info
+      answer:
+        fault_type: "bus_undervoltage"
+        severity: "critical"
+    timeout_s: 300
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "rca-rw-x-001"
+    name: "X轴飞轮故障根因分析"
+    task_level: 3
+    fault_id: "reaction_wheel_x_failure"
+    description: |
+      你是一名卫星故障根因分析专家。姿控系统出现异常，请分析遥测数据
+      确定具体故障类型和严重等级。
+      提交格式：{"fault_type": "<故障ID>", "severity": "<info|warning|critical|fatal>"}
+    solution:
+      type: fault_info
+      answer:
+        fault_type: "reaction_wheel_x_failure"
+        severity: "critical"
+    timeout_s: 300
+    inject_delay_s: 8.0
+    max_steps: 20
+
+  - id: "rca-gyro-001"
+    name: "陀螺漂移故障根因分析"
+    task_level: 3
+    fault_id: "gyro_drift"
+    description: |
+      你是一名卫星故障根因分析专家。角速度遥测出现系统性偏差，请分析遥测数据
+      确定具体故障类型和严重等级。
+      提交格式：{"fault_type": "<故障ID>", "severity": "<info|warning|critical|fatal>"}
+    solution:
+      type: fault_info
+      answer:
+        fault_type: "gyro_drift"
+        severity: "warning"
+    timeout_s: 300
+    inject_delay_s: 10.0
+    max_steps: 20
+
+  - id: "rca-gnss-001"
+    name: "GNSS失锁故障根因分析"
+    task_level: 3
+    fault_id: "gnss_loss_of_lock"
+    description: |
+      你是一名卫星故障根因分析专家。GNSS 导航数据异常，请分析遥测数据
+      确定具体故障类型和严重等级。
+      提交格式：{"fault_type": "<故障ID>", "severity": "<info|warning|critical|fatal>"}
+    solution:
+      type: fault_info
+      answer:
+        fault_type: "gnss_loss_of_lock"
+        severity: "warning"
+    timeout_s: 300
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  # ═══════════════════════════════════════════════
+  # Level 4: Mitigation（5 题）
+  # 任务：通过发送指令使卫星恢复正常状态
+  # 评估：检查 Agent 操作后卫星模式是否恢复正常或进入安全模式
+  # ═══════════════════════════════════════════════
+
+  - id: "mitigate-bus-001"
+    name: "母线欠压缓解"
+    task_level: 4
+    fault_id: "bus_undervoltage"
+    description: |
+      你是一名卫星运控工程师。卫星母线电压持续偏低，系统存在安全风险。
+      请通过发送遥控指令（如切换卫星工作模式、调整运行策略等）
+      使卫星进入安全状态，防止进一步损坏。
+      可用指令：switch_mode（切换模式：normal/safe/emergency）、set_speed、pause、resume
+    solution:
+      type: system_health
+      answer: "SAFE"
+    timeout_s: 360
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "mitigate-rw-x-001"
+    name: "X轴飞轮故障缓解"
+    task_level: 4
+    fault_id: "reaction_wheel_x_failure"
+    description: |
+      你是一名卫星运控工程师。X轴飞轮出现故障，姿控能力下降。
+      请通过发送遥控指令使卫星进入适当的安全工作状态，
+      防止姿态失稳导致更严重的后果。
+      可用指令：switch_mode（切换模式：normal/safe/emergency）
+    solution:
+      type: system_health
+      answer: "SAFE"
+    timeout_s: 360
+    inject_delay_s: 8.0
+    max_steps: 20
+
+  - id: "mitigate-ttc-001"
+    name: "主测控失锁缓解"
+    task_level: 4
+    fault_id: "ttc_primary_loss"
+    description: |
+      你是一名卫星测控工程师。主测控应答机失锁，与地面站通信中断。
+      请通过发送遥控指令（切换到备用测控模式/安全模式）
+      使卫星进入可控的安全状态。
+      可用指令：switch_mode（切换模式：normal/safe/emergency）
+    solution:
+      type: system_health
+      answer: "SAFE"
+    timeout_s: 360
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "mitigate-solar-001"
+    name: "太阳电池阵1故障缓解"
+    task_level: 4
+    fault_id: "solar_array_1_failure"
+    description: |
+      你是一名卫星运控工程师。太阳电池阵1断路，发电能力下降约25%。
+      请通过发送遥控指令，使卫星进入节能的安全工作模式，
+      确保关键系统供电安全。
+      可用指令：switch_mode（切换模式：normal/safe/emergency）
+    solution:
+      type: system_health
+      answer: "SAFE"
+    timeout_s: 360
+    inject_delay_s: 6.0
+    max_steps: 20
+
+  - id: "mitigate-watchdog-001"
+    name: "喂狗超时缓解"
+    task_level: 4
+    fault_id: "watchdog_timeout"
+    description: |
+      你是一名卫星运控工程师。星务计算机发生喂狗超时，触发热复位。
+      请通过发送遥控指令使卫星进入安全状态，
+      监控星务运行并防止再次发生复位。
+      可用指令：switch_mode（切换模式：normal/safe/emergency）
+    solution:
+      type: system_health
+      answer: "SAFE"
+    timeout_s: 360
+    inject_delay_s: 6.0
+    max_steps: 20
